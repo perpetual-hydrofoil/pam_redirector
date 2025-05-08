@@ -47,9 +47,10 @@ static int connect_to_socket(int timeout) {
 
 static int send_credentials(int sockfd, const char *username,
                             const char *service, const char *module,
-                            const char *prompt_response) {
-  dprintf(sockfd, "%s\n%s\n%s\n%s\n", username, service, module,
-          prompt_response ? prompt_response : "");
+                            const char *prompt_response, const char *env) {
+
+  dprintf(sockfd, "%s\n%s\n%s\n%s\n%\n", username, service, module,
+          prompt_response ? prompt_response : "", env);
   char response;
   if (debug) {
     syslog(LOG_INFO,
@@ -159,7 +160,10 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *pamh, int flags, int argc,
     return PAM_SUCCESS;
   }
 
-  retval = send_credentials(sockfd, username, service, "auth", prompt_response);
+  const char *ssh_auth_info_0 = pam_getenv(pamh, "SSH_AUTH_INFO_0");
+
+  retval = send_credentials(sockfd, username, service, "auth", prompt_response,
+                            ssh_auth_info_0);
   close(sockfd);
   return retval;
 }
